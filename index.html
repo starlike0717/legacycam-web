@@ -4,17 +4,22 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="LegacyCam">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="theme-color" content="#000000">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" type="image/png" href="icon-192.png">
 <title>LegacyCam</title>
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;height:100%;background:#000;color:#fff;font-family:-apple-system,system-ui,sans-serif;overflow:hidden;touch-action:none;-webkit-user-select:none;user-select:none}
 #view{position:fixed;inset:0;width:100%;height:100%;object-fit:cover;background:#000}
 #src{position:fixed;width:2px;height:2px;opacity:0;pointer-events:none}
-.top{position:fixed;top:0;left:0;right:0;padding:calc(env(safe-area-inset-top) + 12px) 16px 0;display:flex;align-items:center;gap:8px;font-weight:600;text-shadow:0 1px 3px #000}
+.top{position:fixed;top:0;left:0;right:0;padding:calc(env(safe-area-inset-top) + 12px) 16px 0;display:flex;align-items:center;gap:8px;font-weight:600;text-shadow:0 1px 3px #000;pointer-events:none}
 .dot{width:10px;height:10px;border-radius:50%;background:red}.dot.p{background:#fc0}
+.pill{position:fixed;left:50%;transform:translateX(-50%);top:calc(env(safe-area-inset-top) + 48px);border:0;border-radius:22px;background:#2a7;color:#fff;font-size:14px;font-weight:700;padding:10px 18px;box-shadow:0 2px 10px rgba(0,0,0,.5);display:none;white-space:nowrap}
 .bottom{position:fixed;left:0;right:0;bottom:0;padding:0 16px calc(env(safe-area-inset-bottom) + 20px)}
 .zoom{display:flex;justify-content:center;gap:12px;margin-bottom:16px}
 .zoom button{width:42px;height:42px;border-radius:50%;border:0;background:rgba(0,0,0,.45);color:#fff;font-weight:700;font-size:13px}
@@ -26,20 +31,38 @@ html,body{margin:0;height:100%;background:#000;color:#fff;font-family:-apple-sys
 .rec{width:78px;height:78px;border-radius:50%;border:4px solid #fff;background:transparent;display:flex;align-items:center;justify-content:center;padding:0}
 .rec i{display:block;width:62px;height:62px;border-radius:50%;background:#e11;transition:all .2s}
 .rec.on i{width:30px;height:30px;border-radius:7px}
-#toast{position:fixed;top:calc(env(safe-area-inset-top) + 56px);left:50%;transform:translateX(-50%);background:rgba(0,0,0,.75);padding:10px 16px;border-radius:20px;font-size:14px;opacity:0;transition:opacity .2s;pointer-events:none;white-space:nowrap}
+#toast{position:fixed;top:calc(env(safe-area-inset-top) + 100px);left:50%;transform:translateX(-50%);background:rgba(0,0,0,.78);padding:10px 16px;border-radius:20px;font-size:14px;opacity:0;transition:opacity .2s;pointer-events:none;max-width:92%;text-align:center}
 #toast.show{opacity:1}
 #flash{position:fixed;inset:0;background:#fff;opacity:0;pointer-events:none}
 #start{position:fixed;inset:0;background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:24px;text-align:center}
+#start img{width:96px;height:96px;border-radius:22px}
 #start button,.sheet .all{padding:14px 28px;border:0;border-radius:12px;background:#e11;color:#fff;font-size:17px;font-weight:700}
-.sheet{position:fixed;inset:0;background:rgba(0,0,0,.92);padding:calc(env(safe-area-inset-top) + 16px) 16px 24px;overflow:auto;display:none;touch-action:pan-y}
+.sheet{position:fixed;inset:0;background:rgba(0,0,0,.94);padding:calc(env(safe-area-inset-top) + 16px) 16px 24px;overflow:auto;display:none;touch-action:pan-y;z-index:5}
 .sheet.open{display:block}
-.row{display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid #333}
-.row .th{width:56px;height:56px;border-radius:8px;background:#222;object-fit:cover;display:flex;align-items:center;justify-content:center;font-size:12px}
-.row .nm{flex:1;font-size:14px;word-break:break-all}
-.row button{padding:8px 14px;border:0;border-radius:8px;background:#2a7;color:#fff;font-weight:700}
-.row button.x{background:#444}
 .sheet h2{margin:0 0 12px}
 .sheet .close{float:right;background:#444;color:#fff;border:0;border-radius:8px;padding:8px 14px}
+.opt{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 0;border-bottom:1px solid #333;font-size:15px}
+.opt small{display:block;color:#999;font-size:12px}
+.opt input{width:46px;height:28px}
+.row{display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid #333}
+.row .th{position:relative;width:64px;height:64px;border-radius:8px;background:#222;object-fit:cover;flex:none;display:flex;align-items:center;justify-content:center;font-size:12px;overflow:hidden}
+.row .th img{width:100%;height:100%;object-fit:cover}
+.row .th b{position:absolute;right:3px;bottom:3px;font-size:10px;background:rgba(0,0,0,.7);padding:1px 4px;border-radius:4px;font-weight:600}
+.row .th .pl{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:22px;background:rgba(0,0,0,.25)}
+.row .nm{flex:1;min-width:0}
+.row .nm div:first-child{font-size:15px;font-weight:600}
+.row .nm div+div{font-size:12px;color:#aaa;margin-top:2px;word-break:break-all}
+.row button{padding:8px 14px;border:0;border-radius:8px;background:#2a7;color:#fff;font-weight:700}
+.row button.x{background:#444;margin-left:6px}
+.row button.done{background:#333;color:#8c8}
+#viewer{position:fixed;inset:0;background:#000;z-index:9;display:none;flex-direction:column;touch-action:manipulation}
+#viewer.open{display:flex}
+#vbar{display:flex;align-items:center;gap:8px;padding:calc(env(safe-area-inset-top) + 10px) 14px 10px}
+#vbar span{flex:1;font-size:12px;color:#bbb;word-break:break-all}
+#vbar button{padding:9px 16px;border:0;border-radius:8px;font-weight:700;color:#fff;background:#2a7}
+#vbar button.c{background:#444}
+#vbody{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;padding-bottom:env(safe-area-inset-bottom)}
+#vbody img,#vbody video{max-width:100%;max-height:100%}
 </style>
 </head>
 <body>
@@ -47,6 +70,7 @@ html,body{margin:0;height:100%;background:#000;color:#fff;font-family:-apple-sys
 <video id="src" playsinline muted autoplay></video>
 <div id="flash"></div>
 <div class="top"><span id="dot" class="dot" style="display:none"></span><span id="stat"></span><span id="time"></span><span style="flex:1"></span><span id="zl">1.0x</span></div>
+<button class="pill" id="pill"></button>
 <div id="toast"></div>
 <div class="bottom">
   <div class="zoom"><button data-z="1">1x</button><button data-z="2">2x</button><button data-z="3">3x</button></div>
@@ -58,48 +82,62 @@ html,body{margin:0;height:100%;background:#000;color:#fff;font-family:-apple-sys
   </div>
 </div>
 <div id="start">
-  <h1>LegacyCam</h1>
-  <p>일시정지 · 녹화 중 사진 · 줌<br>카메라와 마이크 권한을 허용해 주세요.</p>
+  <img src="icon-192.png" alt="">
+  <h1 style="margin:0">LegacyCam</h1>
+  <p>일시정지 · 녹화 중 사진 · 부드러운 줌<br>카메라와 마이크 권한을 허용해 주세요.</p>
   <button id="go">카메라 시작</button>
 </div>
 <div class="sheet" id="sheet">
   <button class="close" id="closeSheet">닫기</button>
   <h2>저장함</h2>
-  <p style="font-size:13px;color:#aaa">"저장"을 누르면 공유 시트가 열립니다. <b>이미지 저장</b> 또는 <b>비디오 저장</b>을 선택하면 사진 앱에 들어갑니다.</p>
-  <button class="all" id="saveAll">모두 저장</button>
+  <label class="opt"><span>촬영하면 바로 저장 창 열기<small>켜 두면 촬영 직후 공유 시트가 열립니다. "이미지 저장" / "비디오 저장"만 누르면 사진 앱에 저장돼요.</small></span><input type="checkbox" id="auto"></label>
+  <p style="margin:14px 0"><button class="all" id="saveAll">저장 안 한 항목 모두 저장</button></p>
   <div id="list"></div>
+</div>
+<div id="viewer">
+  <div id="vbar"><span id="vname"></span><button id="vsave">저장</button><button class="c" id="vclose">닫기</button></div>
+  <div id="vbody"></div>
 </div>
 <script>
 const $=id=>document.getElementById(id);
 const video=$('src'),canvas=$('view'),ctx=canvas.getContext('2d');
-let stream=null,zoom=1,rec=null,chunks=[],state='idle',elapsed=0,items=[],toastT=null;
+let stream=null,zoomT=1,zoomC=1,rec=null,chunks=[],state='idle',elapsed=0,recDur=0,items=[],toastT=null,recThumb=null,lastT=0,autoSave=true;
+try{autoSave=localStorage.getItem('lc_auto')!=='0'}catch(e){}
 
-function toast(m){const t=$('toast');t.textContent=m;t.classList.add('show');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('show'),2500)}
-const fmt=s=>{s=Math.floor(s);return String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0')};
+function toast(m,ms){const t=$('toast');t.textContent=m;t.classList.add('show');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('show'),ms||2800)}
+const p2=n=>String(n).padStart(2,'0');
+const fmt=s=>{s=Math.floor(s);return p2(Math.floor(s/60))+':'+p2(s%60)};
+const fmtSize=b=>b>1048576?(b/1048576).toFixed(1)+'MB':Math.max(1,Math.round(b/1024))+'KB';
 
 async function startCam(){
   try{
     stream=await navigator.mediaDevices.getUserMedia({
-      video:{facingMode:{ideal:'environment'},width:{ideal:1920},height:{ideal:1080}},
+      video:{facingMode:{ideal:'environment'},width:{ideal:1920},height:{ideal:1080},frameRate:{ideal:30}},
       audio:{echoCancellation:true}
     });
   }catch(e){
-    try{ stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'},audio:false}); toast('마이크 없이 시작합니다'); }
-    catch(e2){ alert('카메라 권한을 허용해 주세요. (설정 → Safari → 카메라)'); return; }
+    try{stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'},audio:false});toast('마이크 없이 시작합니다')}
+    catch(e2){alert('카메라 권한을 허용해 주세요. (설정 → Safari → 카메라)');return}
   }
   video.srcObject=stream;
   await video.play();
   $('start').style.display='none';
+  lastT=performance.now();
   requestAnimationFrame(draw);
 }
 
-function draw(){
+// 줌은 목표값을 향해 부드럽게 따라가며(지수 보간), 고품질 보간으로 그립니다.
+function draw(now){
+  const dt=Math.min(.05,Math.max(0,(now-lastT)/1000));lastT=now;
+  zoomC+=(zoomT-zoomC)*(1-Math.exp(-dt/0.08));
+  if(Math.abs(zoomT-zoomC)<.0005)zoomC=zoomT;
   const vw=video.videoWidth,vh=video.videoHeight;
   if(vw&&vh){
     if(state==='idle'&&(canvas.width!==vw||canvas.height!==vh)){canvas.width=vw;canvas.height=vh}
     const cw=canvas.width,ch=canvas.height;
-    const sc=Math.max(cw/vw,ch/vh)*zoom;
+    const sc=Math.max(cw/vw,ch/vh)*zoomC;
     const sw=cw/sc,sh=ch/sc;
+    ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';
     ctx.drawImage(video,(vw-sw)/2,(vh-sh)/2,sw,sh,0,0,cw,ch);
   }
   requestAnimationFrame(draw);
@@ -107,27 +145,35 @@ function draw(){
 
 // ---- 줌 ----
 function setZoom(z){
-  zoom=Math.min(5,Math.max(1,z));
-  $('zl').textContent=zoom.toFixed(1)+'x';
-  document.querySelectorAll('.zoom button').forEach(b=>b.classList.toggle('on',Math.abs(+b.dataset.z-zoom)<0.05));
+  zoomT=Math.min(5,Math.max(1,z));
+  $('zl').textContent=zoomT.toFixed(1)+'x';
+  document.querySelectorAll('.zoom button').forEach(b=>b.classList.toggle('on',Math.abs(+b.dataset.z-zoomT)<0.05));
 }
 document.querySelectorAll('.zoom button').forEach(b=>b.onclick=()=>setZoom(+b.dataset.z));
 let pd=0,pz=1;
 const dist=t=>Math.hypot(t[0].clientX-t[1].clientX,t[0].clientY-t[1].clientY);
-canvas.addEventListener('touchstart',e=>{if(e.touches.length===2){pd=dist(e.touches);pz=zoom}},{passive:false});
+canvas.addEventListener('touchstart',e=>{if(e.touches.length===2){pd=dist(e.touches);pz=zoomT}},{passive:false});
 canvas.addEventListener('touchmove',e=>{if(e.touches.length===2&&pd){e.preventDefault();setZoom(pz*dist(e.touches)/pd)}},{passive:false});
 canvas.addEventListener('touchend',e=>{if(e.touches.length<2)pd=0});
 setZoom(1);
+
+function snap(w){
+  const c=document.createElement('canvas');c.width=w;c.height=Math.round(canvas.height*w/canvas.width);
+  c.getContext('2d').drawImage(canvas,0,0,c.width,c.height);
+  return new Promise(res=>c.toBlob(res,'image/jpeg',.7));
+}
 
 // ---- 사진 (녹화 중에도 가능) ----
 $('photo').onclick=()=>{
   if(!stream)return;
   canvas.toBlob(b=>{
     if(!b){toast('사진 촬영 실패');return}
-    addItem(b,'photo');
+    const it=addItem(b,'photo');
     const f=$('flash');f.style.transition='none';f.style.opacity='.8';
     requestAnimationFrame(()=>{f.style.transition='opacity .25s';f.style.opacity='0'});
-    toast('사진 촬영됨 (저장함에서 저장)');
+    if(state!=='idle'){toast('사진을 담아 뒀어요. 녹화를 끝내면 함께 저장됩니다')}
+    else if(autoSave){share([it])}
+    else toast('사진을 저장함에 담았어요');
   },'image/jpeg',0.92);
 };
 
@@ -151,16 +197,22 @@ function startRec(){
   const mime=pickMime();
   try{rec=new MediaRecorder(ms,mime?{mimeType:mime,videoBitsPerSecond:8e6}:undefined)}
   catch(e){rec=new MediaRecorder(ms)}
-  chunks=[];
-  rec.ondataavailable=e=>{if(e.data&&e.data.size)chunks.push(e.data)};
-  rec.onstop=()=>{
-    const type=(rec.mimeType||mime||'video/mp4').split(';')[0];
-    if(chunks.length){addItem(new Blob(chunks,{type}),'video');toast('녹화 완료 (저장함에서 저장)')}
+  chunks=[];recThumb=null;
+  snap(240).then(b=>{recThumb=b});
+  const r=rec;
+  r.ondataavailable=e=>{if(e.data&&e.data.size)chunks.push(e.data)};
+  r.onstop=()=>{
+    const type=(r.mimeType||mime||'video/mp4').split(';')[0];
+    if(!chunks.length)return;
+    addItem(new Blob(chunks,{type}),'video',recThumb,recDur);
+    if(autoSave)share(items.filter(i=>!i.saved));
+    else toast('녹화 완료. 저장함에서 저장하세요');
   };
-  rec.start(1000);
+  r.start(1000);
   elapsed=0;state='rec';setUI();
 }
 function stopRec(){
+  recDur=elapsed;
   if(rec&&rec.state!=='inactive')rec.stop();
   state='idle';setUI();
 }
@@ -175,36 +227,81 @@ setInterval(()=>{if(state==='rec'){elapsed+=0.2;$('time').textContent=fmt(elapse
 
 // ---- 저장함 / 보관함 저장 ----
 const EXT={'video/mp4':'mp4','video/quicktime':'mov','video/webm':'webm','image/jpeg':'jpg'};
-function addItem(blob,kind){
-  const ts=new Date().toISOString().replace(/[-:T]/g,'').slice(0,14);
+const nameCount={};
+function mkName(kind,ext){
+  const d=new Date();
+  const base=`LegacyCam_${kind==='photo'?'사진':'영상'}_${d.getFullYear()}${p2(d.getMonth()+1)}${p2(d.getDate())}_${p2(d.getHours())}${p2(d.getMinutes())}${p2(d.getSeconds())}`;
+  nameCount[base]=(nameCount[base]||0)+1;
+  return base+(nameCount[base]>1?'_'+nameCount[base]:'')+'.'+ext;
+}
+function addItem(blob,kind,thumbBlob,dur){
   const ext=EXT[blob.type]||(kind==='photo'?'jpg':'mp4');
-  items.push({blob,kind,name:`LegacyCam-${ts}-${items.length+1}.${ext}`,url:URL.createObjectURL(blob)});
-  render();
+  const url=URL.createObjectURL(blob);
+  const it={blob,kind,name:mkName(kind,ext),url,dur:dur||0,saved:false,time:new Date(),
+    thumb:kind==='photo'?url:(thumbBlob?URL.createObjectURL(thumbBlob):null)};
+  items.push(it);render();return it;
 }
 function render(){
-  const b=$('badge');b.textContent=items.length;b.style.display=items.length?'inline-block':'none';
+  const unsaved=items.filter(i=>!i.saved).length;
+  const b=$('badge');b.textContent=unsaved;b.style.display=unsaved?'inline-block':'none';
+  const pill=$('pill');
+  pill.textContent=`📥 저장 안 한 항목 ${unsaved}개 · 눌러서 저장`;
+  pill.style.display=(unsaved&&!$('sheet').classList.contains('open')&&!$('viewer').classList.contains('open')&&$('start').style.display==='none')?'block':'none';
   const list=$('list');list.innerHTML='';
-  items.forEach((it,i)=>{
+  if(!items.length){list.innerHTML='<p style="color:#888">아직 촬영한 항목이 없습니다.</p>'}
+  items.slice().reverse().forEach(it=>{
     const row=document.createElement('div');row.className='row';
-    const th=it.kind==='photo'?Object.assign(document.createElement('img'),{src:it.url,className:'th'}):Object.assign(document.createElement('div'),{className:'th',textContent:'🎬'});
-    const nm=document.createElement('div');nm.className='nm';nm.textContent=it.name;
-    const sv=document.createElement('button');sv.textContent='저장';sv.onclick=()=>share([it]);
-    const x=document.createElement('button');x.className='x';x.textContent='삭제';x.onclick=()=>{URL.revokeObjectURL(it.url);items.splice(i,1);render()};
+    const th=document.createElement('div');th.className='th';
+    if(it.thumb){const im=document.createElement('img');im.src=it.thumb;th.append(im)}else th.textContent='🎬';
+    if(it.kind==='video'){const pl=document.createElement('div');pl.className='pl';pl.textContent='▶';th.append(pl);const d=document.createElement('b');d.textContent=fmt(it.dur);th.append(d)}
+    th.onclick=()=>openViewer(it);
+    const nm=document.createElement('div');nm.className='nm';
+    const t=it.time;
+    nm.innerHTML=`<div>${it.kind==='photo'?'📷 사진':'🎬 영상 '+fmt(it.dur)}${it.saved?' ✓':''}</div><div>${t.getMonth()+1}월 ${t.getDate()}일 ${p2(t.getHours())}:${p2(t.getMinutes())}:${p2(t.getSeconds())} · ${fmtSize(it.blob.size)}</div><div>${it.name}</div>`;
+    const sv=document.createElement('button');sv.textContent=it.saved?'다시 저장':'저장';if(it.saved)sv.className='done';sv.onclick=()=>share([it]);
+    const x=document.createElement('button');x.className='x';x.textContent='삭제';
+    x.onclick=()=>{URL.revokeObjectURL(it.url);if(it.thumb&&it.thumb!==it.url)URL.revokeObjectURL(it.thumb);items=items.filter(i=>i!==it);render()};
     row.append(th,nm,sv,x);list.append(row);
   });
 }
 async function share(arr){
-  if(!arr.length)return;
-  const files=arr.map(it=>new File([it.blob],it.name,{type:it.blob.type}));
+  if(!arr.length){toast('저장할 항목이 없습니다');return false}
+  const files=arr.map(it=>new File([it.blob],it.name,{type:it.blob.type||(it.kind==='photo'?'image/jpeg':'video/mp4')}));
   try{
-    if(navigator.canShare&&navigator.canShare({files})){await navigator.share({files});return}
-  }catch(e){if(e.name==='AbortError')return}
-  // 공유 시트를 쓸 수 없으면 일반 다운로드
-  arr.forEach(it=>{const a=document.createElement('a');a.href=it.url;a.download=it.name;document.body.append(a);a.click();a.remove()});
+    if(navigator.canShare&&navigator.canShare({files})){
+      await navigator.share({files});
+      arr.forEach(i=>i.saved=true);render();toast('저장했어요 ✓');return true;
+    }
+  }catch(e){
+    if(e.name==='AbortError')return false;
+    if(e.name==='NotAllowedError'){toast('상단의 "📥 눌러서 저장" 버튼을 눌러 저장하세요');return false}
+  }
+  arr.forEach(it=>{const a=document.createElement('a');a.href=it.url;a.download=it.name;document.body.append(a);a.click();a.remove();it.saved=true});
+  render();return true;
 }
-$('box').onclick=()=>{render();$('sheet').classList.add('open')};
-$('closeSheet').onclick=()=>$('sheet').classList.remove('open');
-$('saveAll').onclick=()=>share(items);
+$('pill').onclick=()=>share(items.filter(i=>!i.saved));
+$('box').onclick=()=>{$('sheet').classList.add('open');render()};
+$('closeSheet').onclick=()=>{$('sheet').classList.remove('open');render()};
+$('saveAll').onclick=()=>share(items.filter(i=>!i.saved));
+$('auto').checked=autoSave;
+$('auto').onchange=e=>{autoSave=e.target.checked;try{localStorage.setItem('lc_auto',autoSave?'1':'0')}catch(x){}};
+
+// ---- 미리보기 ----
+function openViewer(it){
+  const body=$('vbody');body.innerHTML='';
+  let el;
+  if(it.kind==='photo'){el=document.createElement('img');el.src=it.url}
+  else{el=document.createElement('video');el.src=it.url;el.controls=true;el.playsInline=true;el.autoplay=true}
+  body.append(el);
+  $('vname').textContent=it.name;
+  $('vsave').onclick=()=>share([it]);
+  $('viewer').classList.add('open');
+}
+function closeViewer(){
+  const v=$('vbody').querySelector('video');if(v)v.pause();
+  $('vbody').innerHTML='';$('viewer').classList.remove('open');render();
+}
+$('vclose').onclick=closeViewer;
 $('go').onclick=startCam;
 </script>
 </body>
