@@ -15,8 +15,10 @@
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;height:100%;background:#000;color:#fff;font-family:-apple-system,system-ui,sans-serif;overflow:hidden;touch-action:none;-webkit-user-select:none;user-select:none}
-#view{position:fixed;inset:0;width:100%;height:100%;object-fit:cover;background:#000}
-#src{position:fixed;width:2px;height:2px;opacity:0;pointer-events:none}
+#view{position:fixed;inset:0;width:100%;height:100%;z-index:0;background:#000}
+#src{position:fixed;inset:0;width:100%;height:100%;object-fit:cover;z-index:1;transform-origin:50% 50%;will-change:transform;background:#000}
+#touch{position:fixed;inset:0;z-index:2}
+.top,.bottom,.pill,#toast,#flash{z-index:3}
 .top{position:fixed;top:0;left:0;right:0;padding:calc(env(safe-area-inset-top) + 12px) 16px 0;display:flex;align-items:center;gap:8px;font-weight:600;text-shadow:0 1px 3px #000;pointer-events:none}
 .dot{width:10px;height:10px;border-radius:50%;background:red}.dot.p{background:#fc0}
 .pill{position:fixed;left:50%;transform:translateX(-50%);top:calc(env(safe-area-inset-top) + 48px);border:0;border-radius:22px;background:#2a7;color:#fff;font-size:14px;font-weight:700;padding:10px 18px;box-shadow:0 2px 10px rgba(0,0,0,.5);display:none;white-space:nowrap}
@@ -25,8 +27,9 @@ html,body{margin:0;height:100%;background:#000;color:#fff;font-family:-apple-sys
 .zoom button{width:42px;height:42px;border-radius:50%;border:0;background:rgba(0,0,0,.45);color:#fff;font-weight:700;font-size:13px}
 .zoom button.on{color:#fc0}
 .ctl{display:flex;align-items:center;justify-content:space-around}
-.ic{width:58px;height:58px;border-radius:50%;border:0;background:rgba(0,0,0,.45);color:#fff;font-size:24px;position:relative}
+.ic{width:58px;height:58px;border-radius:50%;border:0;background:rgba(0,0,0,.45);color:#fff;font-size:24px;position:relative;overflow:visible}
 .ic:disabled{opacity:.3}
+.ic.thumb{padding:0;border:2px solid #fff;background-size:cover;background-position:center}
 .badge{position:absolute;top:-4px;right:-4px;min-width:20px;height:20px;border-radius:10px;background:#e11;font-size:12px;line-height:20px;padding:0 5px}
 .rec{width:78px;height:78px;border-radius:50%;border:4px solid #fff;background:transparent;display:flex;align-items:center;justify-content:center;padding:0}
 .rec i{display:block;width:62px;height:62px;border-radius:50%;background:#e11;transition:all .2s}
@@ -34,40 +37,45 @@ html,body{margin:0;height:100%;background:#000;color:#fff;font-family:-apple-sys
 #toast{position:fixed;top:calc(env(safe-area-inset-top) + 100px);left:50%;transform:translateX(-50%);background:rgba(0,0,0,.78);padding:10px 16px;border-radius:20px;font-size:14px;opacity:0;transition:opacity .2s;pointer-events:none;max-width:92%;text-align:center}
 #toast.show{opacity:1}
 #flash{position:fixed;inset:0;background:#fff;opacity:0;pointer-events:none}
-#start{position:fixed;inset:0;background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:24px;text-align:center}
+#start{position:fixed;inset:0;background:#000;z-index:4;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:24px;text-align:center}
 #start img{width:96px;height:96px;border-radius:22px}
-#start button,.sheet .all{padding:14px 28px;border:0;border-radius:12px;background:#e11;color:#fff;font-size:17px;font-weight:700}
-.sheet{position:fixed;inset:0;background:rgba(0,0,0,.94);padding:calc(env(safe-area-inset-top) + 16px) 16px 24px;overflow:auto;display:none;touch-action:pan-y;z-index:5}
+#start button,.sheet .all,.sheet .imp{padding:13px 20px;border:0;border-radius:12px;background:#e11;color:#fff;font-size:15px;font-weight:700}
+.sheet .imp{background:#2563eb}
+.sheet{position:fixed;inset:0;background:#000;padding:calc(env(safe-area-inset-top) + 14px) 0 24px;overflow:auto;display:none;touch-action:pan-y;z-index:5}
 .sheet.open{display:block}
-.sheet h2{margin:0 0 12px}
-.sheet .close{float:right;background:#444;color:#fff;border:0;border-radius:8px;padding:8px 14px}
-.opt{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 0;border-bottom:1px solid #333;font-size:15px}
+.sheet h2{margin:0;font-size:20px}
+.sheet .hd{display:flex;align-items:center;justify-content:space-between;padding:0 14px 10px}
+.sheet .close{background:#333;color:#fff;border:0;border-radius:8px;padding:8px 14px}
+.sheet .acts{display:flex;gap:8px;flex-wrap:wrap;padding:0 14px 8px}
+.opt{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 14px;font-size:14px}
 .opt small{display:block;color:#999;font-size:12px}
-.opt input{width:46px;height:28px}
-.row{display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid #333}
-.row .th{position:relative;width:64px;height:64px;border-radius:8px;background:#222;object-fit:cover;flex:none;display:flex;align-items:center;justify-content:center;font-size:12px;overflow:hidden}
-.row .th img{width:100%;height:100%;object-fit:cover}
-.row .th b{position:absolute;right:3px;bottom:3px;font-size:10px;background:rgba(0,0,0,.7);padding:1px 4px;border-radius:4px;font-weight:600}
-.row .th .pl{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:22px;background:rgba(0,0,0,.25)}
-.row .nm{flex:1;min-width:0}
-.row .nm div:first-child{font-size:15px;font-weight:600}
-.row .nm div+div{font-size:12px;color:#aaa;margin-top:2px;word-break:break-all}
-.row button{padding:8px 14px;border:0;border-radius:8px;background:#2a7;color:#fff;font-weight:700}
-.row button.x{background:#444;margin-left:6px}
-.row button.done{background:#333;color:#8c8}
-#viewer{position:fixed;inset:0;background:#000;z-index:9;display:none;flex-direction:column;touch-action:manipulation}
+.opt input{width:46px;height:28px;flex:none}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:2px}
+.cell{position:relative;aspect-ratio:1;background:#1c1c1e;overflow:hidden;display:flex;align-items:center;justify-content:center;font-size:28px}
+.cell img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.cell b{position:absolute;right:4px;bottom:4px;font-size:11px;background:rgba(0,0,0,.65);padding:1px 5px;border-radius:5px;font-weight:600}
+.cell u{position:absolute;left:4px;top:4px;text-decoration:none;font-size:11px;background:rgba(0,0,0,.6);padding:1px 5px;border-radius:5px}
+.cell s{position:absolute;right:4px;top:4px;text-decoration:none;width:10px;height:10px;border-radius:50%;background:#f90;box-shadow:0 0 0 1.5px #000}
+#viewer{position:fixed;inset:0;background:#000;z-index:9;display:none;flex-direction:column;touch-action:pan-x}
 #viewer.open{display:flex}
-#vbar{display:flex;align-items:center;gap:8px;padding:calc(env(safe-area-inset-top) + 10px) 14px 10px}
-#vbar span{flex:1;font-size:12px;color:#bbb;word-break:break-all}
-#vbar button{padding:9px 16px;border:0;border-radius:8px;font-weight:700;color:#fff;background:#2a7}
-#vbar button.c{background:#444}
-#vbody{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;padding-bottom:env(safe-area-inset-bottom)}
-#vbody img,#vbody video{max-width:100%;max-height:100%}
+#vbar,#vfoot{display:flex;align-items:center;gap:8px;padding:calc(env(safe-area-inset-top) + 10px) 14px 10px}
+#vfoot{padding:10px 14px calc(env(safe-area-inset-bottom) + 12px);justify-content:space-around}
+#vbar .t{flex:1;text-align:center;font-size:14px;font-weight:600}
+#vbar small{display:block;color:#999;font-size:11px;font-weight:400;word-break:break-all}
+#viewer button{padding:10px 18px;border:0;border-radius:10px;font-weight:700;color:#fff;background:#333;font-size:15px}
+#viewer button.g{background:#2a7}
+#viewer button.r{background:#7a2020}
+#vpager{flex:1;min-height:0;display:flex;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch}
+#vpager{scrollbar-width:none}
+#vpager::-webkit-scrollbar{display:none}
+.slide{flex:0 0 100%;scroll-snap-align:center;scroll-snap-stop:always;display:flex;align-items:center;justify-content:center;min-width:0}
+.slide img,.slide video{max-width:100%;max-height:100%}
 </style>
 </head>
 <body>
 <canvas id="view"></canvas>
 <video id="src" playsinline muted autoplay></video>
+<div id="touch"></div>
 <div id="flash"></div>
 <div class="top"><span id="dot" class="dot" style="display:none"></span><span id="stat"></span><span id="time"></span><span style="flex:1"></span><span id="zl">1.0x</span></div>
 <button class="pill" id="pill"></button>
@@ -75,10 +83,10 @@ html,body{margin:0;height:100%;background:#000;color:#fff;font-family:-apple-sys
 <div class="bottom">
   <div class="zoom"><button data-z="1">1x</button><button data-z="2">2x</button><button data-z="3">3x</button></div>
   <div class="ctl">
-    <button class="ic" id="photo" aria-label="사진">📷</button>
+    <button class="ic" id="box" aria-label="저장함">🖼<span class="badge" id="badge" style="display:none">0</span></button>
     <button class="rec" id="rec" aria-label="녹화"><i></i></button>
     <button class="ic" id="pause" aria-label="일시정지" disabled>⏸</button>
-    <button class="ic" id="box" aria-label="저장함">💾<span class="badge" id="badge" style="display:none">0</span></button>
+    <button class="ic" id="photo" aria-label="사진">📷</button>
   </div>
 </div>
 <div id="start">
@@ -88,25 +96,29 @@ html,body{margin:0;height:100%;background:#000;color:#fff;font-family:-apple-sys
   <button id="go">카메라 시작</button>
 </div>
 <div class="sheet" id="sheet">
-  <button class="close" id="closeSheet">닫기</button>
-  <h2>저장함</h2>
-  <label class="opt"><span>촬영하면 바로 저장 창 열기<small>켜 두면 촬영 직후 공유 시트가 열립니다. "이미지 저장" / "비디오 저장"만 누르면 사진 앱에 저장돼요.</small></span><input type="checkbox" id="auto"></label>
-  <p style="margin:14px 0"><button class="all" id="saveAll">저장 안 한 항목 모두 저장</button></p>
-  <div id="list"></div>
+  <div class="hd"><h2>저장함</h2><button class="close" id="closeSheet">닫기</button></div>
+  <div class="acts">
+    <button class="imp" id="imp">📂 사진 보관함에서 불러오기</button>
+    <button class="all" id="saveAll">저장 안 한 항목 모두 저장</button>
+  </div>
+  <input type="file" id="file" accept="image/*,video/*" multiple hidden>
+  <label class="opt"><span>촬영하면 저장 창 자동으로 열기<small>켜 두면 촬영 직후 공유 시트가 열려요. "이미지 저장" / "비디오 저장"만 누르면 사진 앱에 저장됩니다. (웹앱은 사진 앱에 몰래 저장할 수 없어서 이 한 번의 탭이 필요해요)</small></span><input type="checkbox" id="auto"></label>
+  <div class="grid" id="grid"></div>
 </div>
 <div id="viewer">
-  <div id="vbar"><span id="vname"></span><button id="vsave">저장</button><button class="c" id="vclose">닫기</button></div>
-  <div id="vbody"></div>
+  <div id="vbar"><button id="vclose">‹ 닫기</button><div class="t"><span id="vcount"></span><small id="vname"></small></div><button class="g" id="vsave">저장</button></div>
+  <div id="vpager"></div>
+  <div id="vfoot"><button class="r" id="vdel">삭제</button></div>
 </div>
 <script>
 const $=id=>document.getElementById(id);
 const video=$('src'),canvas=$('view'),ctx=canvas.getContext('2d');
-let stream=null,zoomT=1,zoomC=1,rec=null,chunks=[],state='idle',elapsed=0,recDur=0,items=[],toastT=null,recThumb=null,lastT=0,autoSave=true;
+let stream=null,zoomT=1,zoomC=1,rec=null,chunks=[],state='idle',elapsed=0,recDur=0,items=[],toastT=null,recThumb=null,lastT=0,lastPlay=0,autoSave=true;
 try{autoSave=localStorage.getItem('lc_auto')!=='0'}catch(e){}
 
 function toast(m,ms){const t=$('toast');t.textContent=m;t.classList.add('show');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('show'),ms||2800)}
 const p2=n=>String(n).padStart(2,'0');
-const fmt=s=>{s=Math.floor(s);return p2(Math.floor(s/60))+':'+p2(s%60)};
+const fmt=s=>{s=Math.floor(s||0);return p2(Math.floor(s/60))+':'+p2(s%60)};
 const fmtSize=b=>b>1048576?(b/1048576).toFixed(1)+'MB':Math.max(1,Math.round(b/1024))+'KB';
 
 async function startCam(){
@@ -126,11 +138,14 @@ async function startCam(){
   requestAnimationFrame(draw);
 }
 
-// 줌은 목표값을 향해 부드럽게 따라가며(지수 보간), 고품질 보간으로 그립니다.
+// 미리보기는 <video>를 그대로 화면에 보여주고(확대는 GPU transform), 캔버스는 녹화/사진용으로 따로 그립니다.
+// 그래서 녹화 중에도 화면이 끊기거나 검게 되지 않고, 줌도 부드럽습니다.
 function draw(now){
   const dt=Math.min(.05,Math.max(0,(now-lastT)/1000));lastT=now;
   zoomC+=(zoomT-zoomC)*(1-Math.exp(-dt/0.08));
   if(Math.abs(zoomT-zoomC)<.0005)zoomC=zoomT;
+  video.style.transform='scale('+zoomC.toFixed(4)+')';
+  if(video.paused&&stream&&now-lastPlay>800){lastPlay=now;video.play().catch(()=>{})}
   const vw=video.videoWidth,vh=video.videoHeight;
   if(vw&&vh){
     if(state==='idle'&&(canvas.width!==vw||canvas.height!==vh)){canvas.width=vw;canvas.height=vh}
@@ -142,6 +157,8 @@ function draw(now){
   }
   requestAnimationFrame(draw);
 }
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&stream)video.play().catch(()=>{})});
+window.addEventListener('pageshow',()=>{if(stream)video.play().catch(()=>{})});
 
 // ---- 줌 ----
 function setZoom(z){
@@ -152,9 +169,10 @@ function setZoom(z){
 document.querySelectorAll('.zoom button').forEach(b=>b.onclick=()=>setZoom(+b.dataset.z));
 let pd=0,pz=1;
 const dist=t=>Math.hypot(t[0].clientX-t[1].clientX,t[0].clientY-t[1].clientY);
-canvas.addEventListener('touchstart',e=>{if(e.touches.length===2){pd=dist(e.touches);pz=zoomT}},{passive:false});
-canvas.addEventListener('touchmove',e=>{if(e.touches.length===2&&pd){e.preventDefault();setZoom(pz*dist(e.touches)/pd)}},{passive:false});
-canvas.addEventListener('touchend',e=>{if(e.touches.length<2)pd=0});
+const tl=$('touch');
+tl.addEventListener('touchstart',e=>{if(e.touches.length===2){pd=dist(e.touches);pz=zoomT}},{passive:false});
+tl.addEventListener('touchmove',e=>{if(e.touches.length===2&&pd){e.preventDefault();setZoom(pz*dist(e.touches)/pd)}},{passive:false});
+tl.addEventListener('touchend',e=>{if(e.touches.length<2)pd=0});
 setZoom(1);
 
 function snap(w){
@@ -225,7 +243,7 @@ $('pause').onclick=()=>{
 };
 setInterval(()=>{if(state==='rec'){elapsed+=0.2;$('time').textContent=fmt(elapsed)}},200);
 
-// ---- 저장함 / 보관함 저장 ----
+// ---- 저장함 데이터 ----
 const EXT={'video/mp4':'mp4','video/quicktime':'mov','video/webm':'webm','image/jpeg':'jpg'};
 const nameCount={};
 function mkName(kind,ext){
@@ -237,33 +255,46 @@ function mkName(kind,ext){
 function addItem(blob,kind,thumbBlob,dur){
   const ext=EXT[blob.type]||(kind==='photo'?'jpg':'mp4');
   const url=URL.createObjectURL(blob);
-  const it={blob,kind,name:mkName(kind,ext),url,dur:dur||0,saved:false,time:new Date(),
+  const it={blob,kind,name:mkName(kind,ext),url,dur:dur||0,saved:false,imported:false,time:new Date(),
     thumb:kind==='photo'?url:(thumbBlob?URL.createObjectURL(thumbBlob):null)};
   items.push(it);render();return it;
 }
-function render(){
-  const unsaved=items.filter(i=>!i.saved).length;
-  const b=$('badge');b.textContent=unsaved;b.style.display=unsaved?'inline-block':'none';
-  const pill=$('pill');
-  pill.textContent=`📥 저장 안 한 항목 ${unsaved}개 · 눌러서 저장`;
-  pill.style.display=(unsaved&&!$('sheet').classList.contains('open')&&!$('viewer').classList.contains('open')&&$('start').style.display==='none')?'block':'none';
-  const list=$('list');list.innerHTML='';
-  if(!items.length){list.innerHTML='<p style="color:#888">아직 촬영한 항목이 없습니다.</p>'}
-  items.slice().reverse().forEach(it=>{
-    const row=document.createElement('div');row.className='row';
-    const th=document.createElement('div');th.className='th';
-    if(it.thumb){const im=document.createElement('img');im.src=it.thumb;th.append(im)}else th.textContent='🎬';
-    if(it.kind==='video'){const pl=document.createElement('div');pl.className='pl';pl.textContent='▶';th.append(pl);const d=document.createElement('b');d.textContent=fmt(it.dur);th.append(d)}
-    th.onclick=()=>openViewer(it);
-    const nm=document.createElement('div');nm.className='nm';
-    const t=it.time;
-    nm.innerHTML=`<div>${it.kind==='photo'?'📷 사진':'🎬 영상 '+fmt(it.dur)}${it.saved?' ✓':''}</div><div>${t.getMonth()+1}월 ${t.getDate()}일 ${p2(t.getHours())}:${p2(t.getMinutes())}:${p2(t.getSeconds())} · ${fmtSize(it.blob.size)}</div><div>${it.name}</div>`;
-    const sv=document.createElement('button');sv.textContent=it.saved?'다시 저장':'저장';if(it.saved)sv.className='done';sv.onclick=()=>share([it]);
-    const x=document.createElement('button');x.className='x';x.textContent='삭제';
-    x.onclick=()=>{URL.revokeObjectURL(it.url);if(it.thumb&&it.thumb!==it.url)URL.revokeObjectURL(it.thumb);items=items.filter(i=>i!==it);render()};
-    row.append(th,nm,sv,x);list.append(row);
+const order=()=>items.slice().reverse();
+function removeItem(it){
+  URL.revokeObjectURL(it.url);if(it.thumb&&it.thumb!==it.url)URL.revokeObjectURL(it.thumb);
+  items=items.filter(i=>i!==it);
+}
+
+// ---- 사진 보관함에서 불러오기 ----
+function videoMeta(it){
+  return new Promise(res=>{
+    const v=document.createElement('video');v.muted=true;v.playsInline=true;v.preload='auto';v.src=it.url;
+    let done=false;const fin=()=>{if(!done){done=true;res()}};
+    v.onloadedmetadata=()=>{it.dur=isFinite(v.duration)?v.duration:0;try{v.currentTime=Math.min(.1,(it.dur||0)/2)}catch(e){fin()}};
+    v.onseeked=()=>{try{
+      const c=document.createElement('canvas');c.width=240;c.height=Math.round(240*(v.videoHeight||1)/(v.videoWidth||1));
+      c.getContext('2d').drawImage(v,0,0,c.width,c.height);
+      c.toBlob(b=>{if(b)it.thumb=URL.createObjectURL(b);fin()},'image/jpeg',.7);
+    }catch(e){fin()}};
+    v.onerror=fin;setTimeout(fin,4000);
   });
 }
+$('imp').onclick=()=>$('file').click();
+$('file').onchange=async e=>{
+  const files=[...e.target.files];e.target.value='';
+  for(const f of files){
+    const kind=(f.type||'').startsWith('video')?'video':'photo';
+    const url=URL.createObjectURL(f);
+    const it={blob:f,kind,name:f.name||('가져옴_'+(items.length+1)),url,dur:0,saved:true,imported:true,
+      time:new Date(f.lastModified||Date.now()),thumb:kind==='photo'?url:null};
+    items.push(it);
+    if(kind==='video')await videoMeta(it);
+    render();
+  }
+  if(files.length)toast(files.length+'개를 불러왔어요');
+};
+
+// ---- 저장 (공유 시트 → 사진 앱) ----
 async function share(arr){
   if(!arr.length){toast('저장할 항목이 없습니다');return false}
   const files=arr.map(it=>new File([it.blob],it.name,{type:it.blob.type||(it.kind==='photo'?'image/jpeg':'video/mp4')}));
@@ -280,28 +311,77 @@ async function share(arr){
   render();return true;
 }
 $('pill').onclick=()=>share(items.filter(i=>!i.saved));
-$('box').onclick=()=>{$('sheet').classList.add('open');render()};
-$('closeSheet').onclick=()=>{$('sheet').classList.remove('open');render()};
 $('saveAll').onclick=()=>share(items.filter(i=>!i.saved));
 $('auto').checked=autoSave;
 $('auto').onchange=e=>{autoSave=e.target.checked;try{localStorage.setItem('lc_auto',autoSave?'1':'0')}catch(x){}};
 
-// ---- 미리보기 ----
-function openViewer(it){
-  const body=$('vbody');body.innerHTML='';
-  let el;
-  if(it.kind==='photo'){el=document.createElement('img');el.src=it.url}
-  else{el=document.createElement('video');el.src=it.url;el.controls=true;el.playsInline=true;el.autoplay=true}
-  body.append(el);
-  $('vname').textContent=it.name;
-  $('vsave').onclick=()=>share([it]);
+// ---- 저장함 격자 + 마지막 사진 썸네일 ----
+function render(){
+  const unsaved=items.filter(i=>!i.saved).length;
+  const b=$('badge');b.textContent=unsaved;b.style.display=unsaved?'inline-block':'none';
+  const last=items[items.length-1],box=$('box');
+  if(last&&last.thumb){box.classList.add('thumb');box.style.backgroundImage=`url(${last.thumb})`;box.firstChild.textContent=''}
+  else{box.classList.remove('thumb');box.style.backgroundImage='';box.firstChild.textContent='🖼'}
+  const pill=$('pill');
+  pill.textContent=`📥 저장 안 한 항목 ${unsaved}개 · 눌러서 저장`;
+  pill.style.display=(unsaved&&!$('sheet').classList.contains('open')&&!$('viewer').classList.contains('open')&&$('start').style.display==='none')?'block':'none';
+  const g=$('grid');g.innerHTML='';
+  if(!items.length){g.innerHTML='<p style="color:#888;padding:20px;text-align:center;grid-column:1/-1">아직 항목이 없습니다.<br>촬영하거나 "사진 보관함에서 불러오기"를 눌러 보세요.</p>'}
+  order().forEach((it,i)=>{
+    const c=document.createElement('div');c.className='cell';
+    if(it.thumb){const im=document.createElement('img');im.src=it.thumb;c.append(im)}else c.append(document.createTextNode(it.kind==='video'?'🎬':'🖼'));
+    if(it.kind==='video'){const d=document.createElement('b');d.textContent='▶ '+fmt(it.dur);c.append(d)}
+    if(it.imported){const u=document.createElement('u');u.textContent='불러옴';c.append(u)}
+    else if(!it.saved){c.append(document.createElement('s'))}
+    c.onclick=()=>openViewer(i);
+    g.append(c);
+  });
+}
+$('box').onclick=()=>{$('sheet').classList.add('open');render()};
+$('closeSheet').onclick=()=>{$('sheet').classList.remove('open');render()};
+
+// ---- 사진 앱처럼 넘겨서 보기 ----
+let vIdx=0,scrollT=null;
+const pager=$('vpager');
+function pauseAll(){pager.querySelectorAll('video').forEach(v=>v.pause())}
+function setV(i){
+  vIdx=i;const arr=order(),it=arr[i];
+  $('vcount').textContent=arr.length?`${i+1} / ${arr.length}`:'';
+  $('vname').textContent=it?`${it.name} · ${fmtSize(it.blob.size)}`:'';
+  $('vsave').textContent=it&&it.saved?'다시 저장':'저장';
+}
+function openViewer(idx){
+  pager.innerHTML='';
+  order().forEach(it=>{
+    const s=document.createElement('div');s.className='slide';
+    let el;
+    if(it.kind==='photo'){el=document.createElement('img');el.src=it.url}
+    else{el=document.createElement('video');el.src=it.url;el.controls=true;el.playsInline=true;el.preload='metadata';if(it.thumb)el.poster=it.thumb}
+    s.append(el);pager.append(s);
+  });
   $('viewer').classList.add('open');
+  pager.scrollLeft=idx*pager.clientWidth;
+  setV(idx);
 }
 function closeViewer(){
-  const v=$('vbody').querySelector('video');if(v)v.pause();
-  $('vbody').innerHTML='';$('viewer').classList.remove('open');render();
+  pauseAll();pager.innerHTML='';$('viewer').classList.remove('open');render();
 }
+pager.addEventListener('scroll',()=>{
+  clearTimeout(scrollT);
+  scrollT=setTimeout(()=>{
+    const i=Math.round(pager.scrollLeft/Math.max(1,pager.clientWidth));
+    if(i!==vIdx){pauseAll();setV(i)}
+  },80);
+});
 $('vclose').onclick=closeViewer;
+$('vsave').onclick=async()=>{const it=order()[vIdx];if(it){await share([it]);setV(vIdx)}};
+$('vdel').onclick=()=>{
+  const it=order()[vIdx];if(!it)return;
+  if(!confirm(it.imported?'저장함에서 제거할까요? (사진 보관함 원본은 지워지지 않아요)':'삭제할까요? 사진 앱에 저장하지 않았다면 복구할 수 없어요.'))return;
+  removeItem(it);
+  if(!items.length){closeViewer();return}
+  openViewer(Math.min(vIdx,items.length-1));
+};
 $('go').onclick=startCam;
 </script>
 </body>
