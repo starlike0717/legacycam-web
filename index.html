@@ -28,6 +28,9 @@ html,body{margin:0;height:100%;background:#000;color:#fff;font-family:-apple-sys
 .pill button.xc{position:absolute;top:-12px;right:-6px;width:30px;height:30px;border-radius:50%;background:#555;color:#fff;font-size:15px;padding:0;border:2px solid #000}
 .pill button{border:0;border-radius:12px;background:#34c759;color:#04210d;font-size:17px;font-weight:800;padding:14px 20px;flex:none}
 .bottom{position:fixed;left:0;right:0;bottom:0;padding:0 16px calc(env(safe-area-inset-bottom) + 20px)}
+.bri{display:flex;align-items:center;gap:10px;margin:0 auto 12px;max-width:340px;background:rgba(0,0,0,.45);border-radius:22px;padding:6px 14px;font-size:18px}
+.bri input{flex:1;height:28px;touch-action:auto;accent-color:#fc0}
+.bri button{border:0;background:none;color:#fc0;font-size:12px;font-weight:700;padding:4px}
 .zoom{display:flex;justify-content:center;gap:12px;margin-bottom:16px}
 .zoom button{width:42px;height:42px;border-radius:50%;border:0;background:rgba(0,0,0,.45);color:#fff;font-weight:700;font-size:13px}
 .zoom button.on{color:#fc0}
@@ -61,8 +64,10 @@ html,body{margin:0;height:100%;background:#000;color:#fff;font-family:-apple-sys
 .cell b{position:absolute;right:4px;bottom:4px;font-size:11px;background:rgba(0,0,0,.65);padding:1px 5px;border-radius:5px;font-weight:600}
 .cell u{position:absolute;left:4px;top:4px;text-decoration:none;font-size:11px;background:rgba(0,0,0,.6);padding:1px 5px;border-radius:5px}
 .cell s{position:absolute;right:4px;top:4px;text-decoration:none;width:10px;height:10px;border-radius:50%;background:#f90;box-shadow:0 0 0 1.5px #000}
-#viewer{position:fixed;inset:0;background:#000;z-index:9;display:none;grid-template-rows:auto minmax(0,1fr) auto;touch-action:pan-x}
-#viewer.open{display:grid}
+#viewer{position:fixed;inset:0;background:#000;z-index:9;display:none;touch-action:pan-x}
+#viewer.open{display:block}
+#vbar{position:absolute;top:0;left:0;right:0;height:calc(env(safe-area-inset-top) + 72px)}
+#vfoot{position:absolute;bottom:0;left:0;right:0;height:calc(env(safe-area-inset-bottom) + 66px)}
 #vbar,#vfoot{display:flex;align-items:center;gap:8px;padding:calc(env(safe-area-inset-top) + 10px) 14px 10px}
 #vfoot{padding:10px 14px calc(env(safe-area-inset-bottom) + 12px);justify-content:space-between}
 #vtip{flex:1;font-size:12px;color:#aaa;line-height:1.4}
@@ -71,11 +76,11 @@ html,body{margin:0;height:100%;background:#000;color:#fff;font-family:-apple-sys
 #viewer button{padding:10px 18px;border:0;border-radius:10px;font-weight:700;color:#fff;background:#333;font-size:15px}
 #viewer button.g{background:#2a7}
 #viewer button.r{background:#7a2020}
-#vpager{height:100%;min-height:0;display:flex;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch}
+#vpager{position:absolute;left:0;right:0;top:calc(env(safe-area-inset-top) + 72px);bottom:calc(env(safe-area-inset-bottom) + 66px);display:flex;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch}
 #vpager{scrollbar-width:none}
 #vpager::-webkit-scrollbar{display:none}
 .slide{flex:0 0 100%;height:100%;scroll-snap-align:center;scroll-snap-stop:always;display:flex;align-items:center;justify-content:center;min-width:0;position:relative}
-.slide img,.slide video{width:100%;height:100%;object-fit:contain;background:#000}
+.slide img,.slide video{width:100%;height:100%;object-fit:contain;background:#000;display:block}
 .slide .err{position:absolute;left:0;right:0;top:45%;text-align:center;color:#fc6;font-size:14px;padding:0 24px}
 </style>
 </head>
@@ -88,6 +93,7 @@ html,body{margin:0;height:100%;background:#000;color:#fff;font-family:-apple-sys
 <div class="pill" id="pill"><button class="xc" id="pclose" aria-label="닫기">✕</button><img id="pth" alt=""><div class="tx" id="ptx"></div><button id="pbtn">저장</button></div>
 <div id="toast"></div>
 <div class="bottom">
+  <div class="bri"><span>☀</span><input type="range" id="bri" min="50" max="180" value="100" aria-label="밝기"><button id="briR">초기화</button></div>
   <div class="zoom"><button data-z="1">1x</button><button data-z="2">2x</button><button data-z="3">3x</button></div>
   <div class="ctl">
     <button class="ic" id="box" aria-label="저장함">🖼<span class="badge" id="badge" style="display:none">0</span></button>
@@ -189,7 +195,16 @@ function drawFrame(){
   const sc=Math.max(cw/vw,ch/vh)*zoomC;
   const sw=cw/sc,sh=ch/sc;
   ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality=state==='idle'?'high':'medium';
+  if(bright!==1&&CF)ctx.filter='brightness('+bright+')';
   ctx.drawImage(video,(vw-sw)/2,(vh-sh)/2,sw,sh,0,0,cw,ch);
+  if(bright!==1){
+    if(CF)ctx.filter='none';
+    else{
+      ctx.globalCompositeOperation=bright>1?'lighter':'source-over';
+      ctx.fillStyle=bright>1?'rgba(255,255,255,'+Math.min(.6,(bright-1)*.5)+')':'rgba(0,0,0,'+(1-bright)+')';
+      ctx.fillRect(0,0,cw,ch);ctx.globalCompositeOperation='source-over';
+    }
+  }
 }
 function draw(now){
   const dt=Math.min(.05,Math.max(0,(now-lastT)/1000));lastT=now;
@@ -205,6 +220,16 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden&&stream)vi
 window.addEventListener('pageshow',()=>{if(stream)video.play().catch(()=>{})});
 
 // ---- 줌 ----
+let bright=1;
+try{const b=parseFloat(localStorage.getItem('lc_bri'));if(b>=.5&&b<=1.8)bright=b}catch(e){}
+const CF='filter' in CanvasRenderingContext2D.prototype;
+function setBright(b){
+  bright=b;$('bri').value=Math.round(b*100);
+  video.style.filter=b===1?'':'brightness('+b+')';
+  try{localStorage.setItem('lc_bri',b)}catch(e){}
+}
+$('bri').oninput=e=>setBright(+e.target.value/100);
+$('briR').onclick=()=>setBright(1);
 function setZoom(z){
   zoomT=Math.min(5,Math.max(1,z));
   $('zl').textContent=zoomT.toFixed(1)+'x';
@@ -217,7 +242,7 @@ const tl=$('touch');
 tl.addEventListener('touchstart',e=>{if(e.touches.length===2){pd=dist(e.touches);pz=zoomT}},{passive:false});
 tl.addEventListener('touchmove',e=>{if(e.touches.length===2&&pd){e.preventDefault();setZoom(pz*dist(e.touches)/pd)}},{passive:false});
 tl.addEventListener('touchend',e=>{if(e.touches.length<2)pd=0});
-setZoom(1);
+setZoom(1);setBright(bright);
 
 function snap(w){
   const c=document.createElement('canvas');c.width=w;c.height=Math.round(canvas.height*w/canvas.width);
@@ -385,7 +410,7 @@ function setV(i){
 // 영상은 지금 보고 있는 한 장만 불러오고, 나머지는 썸네일만 보여서 빠르게 열립니다.
 function slideContent(it,active){
   const s=document.createDocumentFragment();
-  if(it.kind==='photo'){const el=document.createElement('img');el.src=it.url;s.append(el);return s}
+  if(it.kind==='photo'){const el=document.createElement('img');el.src=it.url;el.onerror=()=>{const m=document.createElement('div');m.className='err';m.textContent='사진을 표시하지 못했어요';el.parentNode&&el.parentNode.append(m)};s.append(el);return s}
   if(!active){
     const el=document.createElement('img');if(it.thumb)el.src=it.thumb;s.append(el);
     const pl=document.createElement('div');pl.className='err';pl.style.color='#fff';pl.style.fontSize='48px';pl.textContent='▶';s.append(pl);
@@ -395,6 +420,7 @@ function slideContent(it,active){
   el.src=it.url;el.controls=true;el.playsInline=true;el.setAttribute('playsinline','');el.setAttribute('webkit-playsinline','');
   el.preload='auto';if(it.thumb)el.poster=it.thumb;
   el.onerror=()=>{const m=document.createElement('div');m.className='err';m.textContent='이 영상은 미리보기가 어려워요. 저장 후 사진 앱에서 확인해 주세요.';el.parentNode&&el.parentNode.append(m)};
+  setTimeout(()=>{if(el.parentNode&&el.readyState<2&&!el.parentNode.querySelector('.err')){const m=document.createElement('div');m.className='err';m.textContent='영상을 불러오는 중이에요… 오래 걸리면 저장 후 사진 앱에서 확인해 주세요.';el.parentNode.append(m);el.addEventListener('loadeddata',()=>m.remove(),{once:true})}},3500);
   s.append(el);return s;
 }
 function activate(i){
